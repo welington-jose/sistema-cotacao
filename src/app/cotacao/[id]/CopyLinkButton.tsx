@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import Icone from "@/components/Icone";
 import { convidarFornecedores } from "../../actions/cotacoes";
+import { mensagemCotacao, type ItemMensagem } from "@/lib/mensagemCotacao";
 
 export default function CompartilharCotacao({
   cotacaoId,
@@ -10,15 +11,18 @@ export default function CompartilharCotacao({
   titulo,
   empresa,
   prazo,
+  itens,
 }: {
   cotacaoId: string;
   numero: string;
   titulo: string;
   empresa: string;
   prazo: string | null;
+  itens: ItemMensagem[];
 }) {
   const [url, setUrl] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [msgCopiada, setMsgCopiada] = useState(false);
   const [mostrarEmail, setMostrarEmail] = useState(false);
   const [emails, setEmails] = useState("");
   const [mensagem, setMensagem] = useState("");
@@ -29,10 +33,17 @@ export default function CompartilharCotacao({
     setUrl(`${window.location.origin}/share/${cotacaoId}`);
   }, [cotacaoId]);
 
-  const textoWhatsapp =
-    `Olá! A ${empresa} está fazendo a cotação Nº ${numero} (${titulo}).` +
-    (prazo ? ` Prazo para resposta: ${prazo}.` : "") +
-    `\n\nPode enviar sua proposta por este link? Não precisa criar conta:\n${url}`;
+  const textoWhatsapp = mensagemCotacao({ empresa, numero, titulo, prazo, link: url, itens });
+
+  async function copiarMensagem() {
+    try {
+      await navigator.clipboard.writeText(textoWhatsapp);
+    } catch {
+      window.prompt("Copie a mensagem:", textoWhatsapp);
+    }
+    setMsgCopiada(true);
+    setTimeout(() => setMsgCopiada(false), 2000);
+  }
 
   async function copiar() {
     try {
@@ -66,7 +77,9 @@ export default function CompartilharCotacao({
           <div className="card__title">
             <Icone nome="link" /> Link para os fornecedores
           </div>
-          <div className="card__subtitle">Quem receber o link responde sem precisar de conta.</div>
+          <div className="card__subtitle">
+            A mensagem leva a lista numerada. O fornecedor responde pelo link ou ali mesmo no WhatsApp (número do item + preço).
+          </div>
         </div>
       </div>
 
@@ -90,6 +103,15 @@ export default function CompartilharCotacao({
         <button type="button" className="btn btn--outline" onClick={() => setMostrarEmail((v) => !v)} aria-expanded={mostrarEmail}>
           <Icone nome="email" /> Convidar por e-mail
         </button>
+      </div>
+
+      <div className="grid-2 mt-2" style={{ gap: "0.6rem" }}>
+        <button type="button" className="btn btn--outline btn--sm" onClick={copiarMensagem} disabled={!url}>
+          <Icone nome={msgCopiada ? "check" : "copiar"} tamanho={15} /> {msgCopiada ? "Mensagem copiada!" : "Copiar mensagem"}
+        </button>
+        <a className="btn btn--outline btn--sm" href={`/api/cotacoes/${cotacaoId}/pedido`} title="Lista dos itens em PDF, para quem prefere arquivo">
+          <Icone nome="baixar" tamanho={15} /> PDF da lista
+        </a>
       </div>
 
       {mostrarEmail && (

@@ -1,4 +1,5 @@
 import { prisma } from "./prisma";
+import { ORDEM_ITENS } from "./itens";
 
 // Cálculo do comparativo de uma cotação (usado na tela de análise e no PDF).
 // Preço final unitário = preço unitário − desconto por unidade. Total do item = preço final × quantidade pedida.
@@ -8,7 +9,7 @@ export async function carregarCotacaoDoUsuario(id: string, userId: string) {
   return prisma.cotacao.findFirst({
     where: { id, userId },
     include: {
-      itens: { include: { produto: true }, orderBy: { produto: { nome: "asc" } } },
+      itens: { include: { produto: true }, orderBy: ORDEM_ITENS },
       respostas: { include: { itens: true }, orderBy: { createdAt: "asc" } },
       user: { select: { nomeEmpresa: true, name: true, logoBase64: true, documento: true, telefone: true, email: true } },
     },

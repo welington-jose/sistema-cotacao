@@ -274,3 +274,82 @@ export async function submitFornecedorResposta(
   revalidarCotacao(cotacaoId);
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------------
+// Resposta lançada pelo próprio comprador (fornecedor respondeu por WhatsApp, e-mail, telefone…)
+// ---------------------------------------------------------------------------
+export async function lancarRespostaManual(
+  cotacaoId: string,
+  data: {
+    nomeFornecedor: string;
+    telefone?: string;
+    prazoEntrega?: string;
+    condicaoPagamento?: string;
+    observacoes?: string;
+    itens: Array<{ cotacaoItemId: string; precoUnitario?: string | number; marca?: string }>;
+  },
+): Promise<Resultado> {
+  await exigirAcesso(); // fora do try: se precisar, redireciona para login/assinatura
+  try {
+    await cotacaoDoUsuario(cotacaoId);
+    const cotacao = await prisma.cotacao.findUniqueOrThrow({
+      where: { id: cotacaoId },
+      include: { itens: { select: { id: true, quantidade: true } }, _count: { select: { respostas: true } } },
+    });
+    if (cotacao._count.respostas >= 100) return { ok: false, erro: "Esta cotação atingiu o limite de propostas." };
+
+    const nomeFornecedor = texto(data.nomeFornecedor, 150);
+    if (!nomeFornecedor) return { ok: false, erro: "Informe o nome do fornecedor." };
+
+    const quantidades = new Map(cotacao.itens.map((i) => [i.id, i.quantidade]));
+    const vistos = new Set<string>();
+    const itens = (Array.isArray(data.itens) ? data.itens : [])
+      .filter((i) => quantidades.has(i.cotacaoItemId) && !vistos.has(i.cotacaoItemId) && vistos.add(i.cotacaoItemId))
+      .map((i) => {
+        const preco = parseValor(i.precoUnitario ?? null);
+        return {
+          cotacaoItemId: i.cotacaoItemId,
+          marca: texto(i.marca, 80) || null,
+          precoUnitario: preco && preco > 0 ? Math.min(preco, 1e9) : null,
+          descontoItem: 0,
+          atendeTotalPedido: true,
+          quantidadeDisponivel: quantidades.get(i.cotacaoItemId)!,
+        };
+      })
+      .filter((i) => i.precoUnitario);
+    if (itens.length === 0) return { ok: false, erro: "Informe o preço de pelo menos um item." };
+
+    await prisma.respostaFornecedor.create({
+      data: {
+        cotacaoId,
+        nomeFornecedor,
+        telefone: apenasDigitos(data.telefone).slice(0, 13) || null,
+        prazoEntrega: texto(data.prazoEntrega, 60) || null,
+        condicaoPagamento: texto(data.condicaoPagamento, 120) || null,
+        observacoes: texto(data.observacoes, 1000) || null,
+        descontoGlobal: 0,
+        itens: { create: itens },
+      },
+    });
+    revalidarCotacao(cotacaoId);
+    return { ok: true, mensagem: `${itens.length} preço(s) salvos.` };
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível salvar." };
+  }
+}
+
+export async function excluirResposta(respostaId: string): Promise<Resultado> {
+  const user = await exigirAcesso();
+  try {
+    const resposta = await prisma.respostaFornecedor.findFirst({
+      where: { id: respostaId, cotacao: { userId: user.id } },
+      select: { cotacaoId: true },
+    });
+    if (!resposta) return { ok: false, erro: "Proposta não encontrada." };
+    await prisma.respostaFornecedor.delete({ where: { id: respostaId } });
+    revalidarCotacao(resposta.cotacaoId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, erro: e instanceof Error ? e.message : "Não foi possível excluir." };
+  }
+}

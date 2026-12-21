@@ -6,6 +6,7 @@ import { formatCotacaoNumero, formatData, formatDataHora, formatMoeda, formatNum
 import Icone from "@/components/Icone";
 import AcoesCotacao from "@/components/AcoesCotacao";
 import CompartilharCotacao from "./CopyLinkButton";
+import ExcluirProposta from "./ExcluirProposta";
 
 export const metadata = { title: "Cotação" };
 
@@ -72,6 +73,7 @@ export default async function CotacaoAdminPage({
               <table className="data-table">
                 <thead>
                   <tr>
+                    <th className="num" style={{ width: 48 }}>Nº</th>
                     <th>Produto</th>
                     <th>Marca preferida</th>
                     <th className="num">Quantidade</th>
@@ -79,8 +81,9 @@ export default async function CotacaoAdminPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {analise.itens.map(({ item, melhor }) => (
+                  {analise.itens.map(({ item, melhor }, n) => (
                     <tr key={item.id}>
+                      <td className="num muted">{n + 1}</td>
                       <td className="fw-600" style={{ color: "var(--text)" }}>{item.produto.nome}</td>
                       <td className="muted">{item.marca || "—"}</td>
                       <td className="num">
@@ -104,11 +107,16 @@ export default async function CotacaoAdminPage({
               <div className="card__title">
                 <Icone nome="usuarios" /> Propostas recebidas
               </div>
-              {cotacao.respostas.length > 0 && (
-                <Link href={`/dashboard/${cotacao.id}`} className="btn btn--sm">
-                  <Icone nome="grafico" tamanho={15} /> Ver comparativo
+              <div className="row" style={{ gap: "0.5rem" }}>
+                <Link href={`/cotacao/${cotacao.id}/lancar`} className="btn btn--sm btn--outline" title="O fornecedor respondeu pelo WhatsApp, e-mail ou telefone? Lance aqui.">
+                  <Icone nome="mais" tamanho={15} /> Lançar resposta
                 </Link>
-              )}
+                {cotacao.respostas.length > 0 && (
+                  <Link href={`/dashboard/${cotacao.id}`} className="btn btn--sm">
+                    <Icone nome="grafico" tamanho={15} /> Ver comparativo
+                  </Link>
+                )}
+              </div>
             </div>
             {cotacao.respostas.length === 0 ? (
               <div className="empty-state" style={{ padding: "2.5rem 1.5rem" }}>
@@ -116,7 +124,10 @@ export default async function CotacaoAdminPage({
                   <Icone nome="relogio" tamanho={24} />
                 </div>
                 <h3>Aguardando propostas</h3>
-                <p>Assim que um fornecedor responder, ele aparece aqui e você recebe um aviso por e-mail.</p>
+                <p>
+                  Quem responder pelo link aparece aqui sozinho, e você recebe um aviso por e-mail. Se o fornecedor respondeu pelo WhatsApp,
+                  use <Link href={`/cotacao/${cotacao.id}/lancar`}>Lançar resposta</Link> e cole a mensagem dele.
+                </p>
               </div>
             ) : (
               <div className="list">
@@ -133,6 +144,7 @@ export default async function CotacaoAdminPage({
                       <div className="fw-700 tabular">{formatMoeda(f.total)}</div>
                       {f.vitorias > 0 && <span className="badge badge--success">{f.vitorias} menor preço</span>}
                     </div>
+                    <ExcluirProposta id={f.resposta.id} fornecedor={f.resposta.nomeFornecedor} />
                   </div>
                 ))}
               </div>
@@ -148,6 +160,7 @@ export default async function CotacaoAdminPage({
               titulo={cotacao.titulo}
               empresa={empresa}
               prazo={cotacao.prazoResposta ? formatData(cotacao.prazoResposta) : null}
+              itens={cotacao.itens.map((i) => ({ nome: i.produto.nome, quantidade: i.quantidade, unidade: i.produto.unidade, marca: i.marca }))}
             />
           ) : (
             <div className="card card--muted">

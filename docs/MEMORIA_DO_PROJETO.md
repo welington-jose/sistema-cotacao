@@ -25,6 +25,12 @@ combinação, economia e pedido sugerido por fornecedor. PDF do comparativo com 
 | `src/app/share/[id]` | Portal do fornecedor (público) |
 | `src/components/Landing.tsx` | Site de vendas (página `/` para quem não está logado) |
 | `src/app/globals.css` | Sistema de design (cores, botões, cartões, tabelas) |
+| `src/lib/mensagemCotacao.ts` | Mensagem do WhatsApp com a lista numerada e instrução "número do item + preço" |
+| `src/lib/respostaTexto.ts` | Lê a resposta colada do WhatsApp/e-mail (sem IA): número do item + último valor da linha |
+| `src/app/cotacao/[id]/lancar` | Tela "Lançar resposta": comprador cola a mensagem do fornecedor, confere e salva |
+| `src/lib/pdf/PedidoPdf.tsx` + `src/app/api/cotacoes/[id]/pedido` | PDF da lista numerada para o fornecedor (A4 retrato) |
+| `src/app/share/[id]/opengraph-image.tsx` | Imagem de prévia do link no WhatsApp (nome/logo da empresa compradora) |
+| `src/lib/itens.ts` | Ordem fixa dos itens — define o número 1, 2, 3… em todo lugar; não mudar sem cuidado |
 
 ## Segurança
 - Toda página/ação interna confere que a cotação é do usuário logado (antes qualquer um abria a de outro).
@@ -53,7 +59,15 @@ combinação, economia e pedido sugerido por fornecedor. PDF do comparativo com 
 - Aviso por e-mail quando o teste estiver acabando (precisa de tarefa agendada).
 - Vários usuários por empresa; histórico de preços por produto; exportar Excel.
 
+## Fornecedor que não abre link (decisão de 10/12/2026)
+Muitos vendedores têm receio de clicar em link. Por isso a mensagem do WhatsApp leva a lista numerada e diz que ele
+pode responder ali mesmo com "número do item + preço". O comprador cola a resposta em "Lançar resposta" e o sistema
+preenche os preços. Também há "PDF da lista" e a prévia do link com o nome da empresa compradora.
+Teste: `node ~/.cotacao-dev-db/e2e-whatsapp.mjs PASTA_DAS_FOTOS`.
+
 ## Linha do tempo
+- 10/12/2026 — Resposta por WhatsApp (mensagem com lista numerada, Lançar resposta, PDF da lista, prévia do link),
+  excluir proposta. Sem mudança no banco. Próximo: publicar na VPS em cotacoes.foursistemas.com (banco segue na Neon).
 - 16/11/2026 — Banco da Neon atualizado; PR #1 (`profissional` → `main`) aberto para publicar na Vercel.
 - 16/11/2026 — Ramo `profissional`: redesign completo, site de vendas, PDF real, Brevo, Asaas, correções de
   segurança, catálogo com edição/importação, convites por e-mail/WhatsApp, pedido sugerido por fornecedor.

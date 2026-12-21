@@ -255,7 +255,7 @@ export default function SupplierForm({ cotacaoId, itens, empresaCompradora }: { 
         </div>
 
         <div className="stack-sm">
-          {itens.map((item) => {
+          {itens.map((item, n) => {
             const x = r(item.id);
             const preco = parseValor(x.preco);
             const desconto = Math.min(parseValor(x.desconto) ?? 0, preco ?? 0);
@@ -263,7 +263,9 @@ export default function SupplierForm({ cotacaoId, itens, empresaCompradora }: { 
             return (
               <div key={item.id} className={`supplier-item ${preco ? "supplier-item--filled" : ""}`}>
                 <div>
-                  <div className="supplier-item__name">{item.nome}</div>
+                  <div className="supplier-item__name">
+                    <span className="text-muted">{n + 1}.</span> {item.nome}
+                  </div>
                   <div className="supplier-item__qty">
                     Quantidade: <strong>{formatNumero(item.quantidade)} {item.unidade}</strong>
                   </div>

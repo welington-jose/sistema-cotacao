@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
+import { ORDEM_ITENS } from "@/lib/itens";
 import { formatCotacaoNumero, formatData, jaPassou } from "@/lib/format";
 import Icone, { Marca } from "@/components/Icone";
 import SupplierForm from "./SupplierForm";
@@ -10,7 +11,7 @@ async function carregar(id: string) {
   return prisma.cotacao.findUnique({
     where: { id },
     include: {
-      itens: { include: { produto: { select: { nome: true, unidade: true, descricao: true } } }, orderBy: { produto: { nome: "asc" } } },
+      itens: { include: { produto: { select: { nome: true, unidade: true, descricao: true } } }, orderBy: ORDEM_ITENS },
       user: { select: { logoBase64: true, nomeEmpresa: true, name: true } },
     },
   });
@@ -21,10 +22,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = await prisma.cotacao.findUnique({ where: { id }, select: { numero: true, titulo: true, user: { select: { nomeEmpresa: true } } } });
   if (!c) return { title: "Cotação não encontrada" };
   const empresa = c.user.nomeEmpresa || "Pedido de cotação";
+  const titulo = `${empresa} · Cotação Nº ${formatCotacaoNumero(c.numero)}`;
+  const descricao = `${empresa} pede seu preço para: ${c.titulo}. Responda sem cadastro e sem senha.`;
   return {
-    title: `Cotação Nº ${formatCotacaoNumero(c.numero)} — ${empresa}`,
-    description: `${empresa} solicita sua proposta para: ${c.titulo}. Responda pelo link, sem precisar de cadastro.`,
+    title: titulo,
+    description: descricao,
     robots: { index: false, follow: false },
+    openGraph: { type: "website", locale: "pt_BR", siteName: "Pedido de cotação", title: titulo, description: descricao },
   };
 }
 
